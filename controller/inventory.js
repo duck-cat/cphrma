@@ -2,7 +2,7 @@ const path = require('path');
 const ExcelHandler = require('../utils/excelHandeler');
 
 const handler = new ExcelHandler(path.join(__dirname, '../files/inventory.xlsx'), 'Inventory');
-
+const supplierhandler = new ExcelHandler(path.join(__dirname, '../files/inventory.xlsx'), 'supplier');
 const REQUIRED_FIELDS = [
   'hsn_number',
   'batch_number',
@@ -126,3 +126,19 @@ exports.deleteInventory = (req, res) => {
     return res.status(500).json({ status: 'error', message: err.message });
   }
 };
+
+exports.grouped=(req,res)=>{
+   try{
+    let supplierData=supplierhandler.read();
+    if(supplierData.length>0){
+       return res.status(200).json({ status: 'success', count: data.length, supplierData:data.map((res)=>{
+         return {option:res.supplierId,value:res.supplierName};
+       }) });
+    }else{
+      return res.status(200).json({ status: 'success', count: 0,data:[]});
+    }
+     
+   }catch(err){
+      return res.status(500).json({ status: 'error', message: err.message });
+   }
+}
