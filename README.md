@@ -17,3 +17,11 @@ The SQL schema uses separate tables for inventory, suppliers, customers, approva
 Run `npm.cmd run db:setup` to upgrade an existing app database from JSON payloads to individual columns. The upgrade copies values in place in one transaction and preserves the import marker, row IDs, and order.
 
 For configuration reads, use `GET /api/v1/config?key=inventoryConfig`. Configuration writes can use the `key` field in the request body.
+
+## API login
+
+Set a private `JWT_SECRET` with at least 32 bytes in `.env` and run `npm.cmd run db:setup` to create the accounts table.
+
+Send a JSON body containing `email` and `password` to `POST /api/v1/auth/signup`, then to `POST /api/v1/auth/login`. Signup requires at least 12 password characters. Use the returned `token` in the `Authorization: Bearer <token>` header for protected API calls. Tokens expire after one hour. Any successful signup can log in and access the API.
+
+New and existing accounts default to the `user` role. Mount `requireRole("admin")` from `middleware/role.js` on routes that need administrator access, after `requireAuth`. Pass multiple role names to allow any of them. Assign roles in SQL Server. Signup does not accept a role from the client.

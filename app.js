@@ -96,6 +96,12 @@ app.post("/webhook", (req, res) => {
   }
 });
 
+// Allow signup and login, then require a JWT for every API controller below.
+const authRouter = require('./routes/auth.router');
+const { requireAuth } = require('./middleware/auth');
+app.use('/api/v1/auth', authRouter);
+app.use('/api/v1', requireAuth);
+
 app.use('/api/v1', homeRouter);
 app.use('/api/v1', inventoryRouter);
 app.use('/api/v1', approvalsRoute);

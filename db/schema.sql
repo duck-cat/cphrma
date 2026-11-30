@@ -21,3 +21,20 @@ BEGIN
         imported_at datetime2 NOT NULL DEFAULT SYSUTCDATETIME()
     );
 END;
+
+-- Store accounts separately from workbook data and enforce one account per email.
+IF OBJECT_ID(N'cphrma.Users', N'U') IS NULL
+BEGIN
+    CREATE TABLE cphrma.Users (
+        user_id int IDENTITY(1,1) PRIMARY KEY,
+        email nvarchar(254) COLLATE Latin1_General_100_BIN2 NOT NULL UNIQUE,
+        password_salt varchar(32) NOT NULL,
+        password_hash varchar(128) NOT NULL,
+        created_at datetime2 NOT NULL DEFAULT SYSUTCDATETIME()
+    );
+END;
+
+-- Give existing and new accounts the standard role. Signup uses this default.
+IF COL_LENGTH(N'cphrma.Users', N'role') IS NULL
+    ALTER TABLE cphrma.Users ADD [role] nvarchar(64) NOT NULL
+        CONSTRAINT DF_Users_Role DEFAULT (N'user') WITH VALUES;
