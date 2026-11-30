@@ -1,8 +1,14 @@
-const path = require('path');
-const ExcelHandler = require('../utils/excelHandeler');
+// Retired Excel storage setup.
+// const path = require('path');
+// const ExcelHandler = require('../utils/excelHandeler');
+//
+// const handler = new ExcelHandler(path.join(__dirname, '../files/inventory.xlsx'), 'Inventory');
+// const supplierhandler = new ExcelHandler(path.join(__dirname, '../files/inventory.xlsx'), 'supplier');
 
-const handler = new ExcelHandler(path.join(__dirname, '../files/inventory.xlsx'), 'Inventory');
-const supplierhandler = new ExcelHandler(path.join(__dirname, '../files/inventory.xlsx'), 'supplier');
+// Use SQL Server repositories for these API routes.
+const SqlRepository = require("../db/repository");
+const handler = new SqlRepository("Inventory");
+const supplierhandler = new SqlRepository("Suppliers");
 const REQUIRED_FIELDS = [
   'hsn_number',
   'batch_number',
@@ -26,7 +32,8 @@ function validateFields(body) {
 }
 
 // POST /api/v1/inventory
-exports.createInventory = (req, res) => {
+// Await SQL Server operations before returning the HTTP response.
+exports.createInventory = async (req, res) => {
   const missing = validateFields(req.body);
   if (missing.length > 0) {
     return res.status(400).json({
@@ -42,7 +49,8 @@ exports.createInventory = (req, res) => {
   });
 
   try {
-    handler.create(record);
+    // Read or persist this record in SQL Server.
+    await handler.create(record);
     return res.status(201).json({ status: 'success', message: 'Record created.', data: record });
   } catch (err) {
     return res.status(500).json({ status: 'error', message: err.message });
@@ -50,9 +58,11 @@ exports.createInventory = (req, res) => {
 };
 
 // GET /api/v1/inventory
-exports.getAllInventory = (req, res) => {
-  try {debugger;
-    const data = handler.read();
+// Await SQL Server operations before returning the HTTP response.
+exports.getAllInventory = async (req, res) => {
+  try {
+    // Read or persist this record in SQL Server.
+    const data = await handler.read();
     return res.status(200).json({ status: 'success', count: data.length, data });
   } catch (err) {
     return res.status(500).json({ status: 'error', message: err.message });
@@ -60,14 +70,16 @@ exports.getAllInventory = (req, res) => {
 };
 
 // GET /api/v1/inventory/:index
-exports.getInventoryByIndex = (req, res) => {
+// Await SQL Server operations before returning the HTTP response.
+exports.getInventoryByIndex = async (req, res) => {
   const index = parseInt(req.params.index, 10);
   if (isNaN(index)) {
     return res.status(400).json({ status: 'error', message: 'Index must be a number.' });
   }
 
   try {
-    const record = handler.readByIndex(index);
+    // Read or persist this record in SQL Server.
+    const record = await handler.readByIndex(index);
     if (record === null) {
       return res.status(404).json({ status: 'error', message: `No record found at index ${index}.` });
     }
@@ -78,7 +90,8 @@ exports.getInventoryByIndex = (req, res) => {
 };
 
 // PUT /api/v1/inventory/:index
-exports.updateInventory = (req, res) => {
+// Await SQL Server operations before returning the HTTP response.
+exports.updateInventory = async (req, res) => {
   const index = parseInt(req.params.index, 10);
   if (isNaN(index)) {
     return res.status(400).json({ status: 'error', message: 'Index must be a number.' });
@@ -99,7 +112,8 @@ exports.updateInventory = (req, res) => {
   });
 
   try {
-    handler.update(index, updates);
+    // Read or persist this record in SQL Server.
+    await handler.update(index, updates);
     return res.status(200).json({ status: 'success', message: 'Record updated.', data: updates });
   } catch (err) {
     if (err instanceof RangeError) {
@@ -110,14 +124,16 @@ exports.updateInventory = (req, res) => {
 };
 
 // DELETE /api/v1/inventory/:index
-exports.deleteInventory = (req, res) => {
+// Await SQL Server operations before returning the HTTP response.
+exports.deleteInventory = async (req, res) => {
   const index = parseInt(req.params.index, 10);
   if (isNaN(index)) {
     return res.status(400).json({ status: 'error', message: 'Index must be a number.' });
   }
 
   try {
-    handler.delete(index);
+    // Read or persist this record in SQL Server.
+    await handler.delete(index);
     return res.status(200).json({ status: 'success', message: `Record at index ${index} deleted.` });
   } catch (err) {
     if (err instanceof RangeError) {
@@ -127,18 +143,17 @@ exports.deleteInventory = (req, res) => {
   }
 };
 
-exports.grouped=(req,res)=>{
-   try{
-    let supplierData=supplierhandler.read();
-    if(supplierData.length>0){
-       return res.status(200).json({ status: 'success', count: data.length, supplierData:data.map((res)=>{
-         return {option:res.supplierId,value:res.supplierName};
-       }) });
-    }else{
-      return res.status(200).json({ status: 'success', count: 0,data:[]});
-    }
-     
-   }catch(err){
-      return res.status(500).json({ status: 'error', message: err.message });
-   }
-}
+// Load supplier options from SQL Server and return the existing grouped response.
+exports.grouped = async (req, res) => {
+  try {
+    const suppliers = await supplierhandler.read();
+    if (!suppliers.length) return res.status(200).json({ status: 'success', count: 0, data: [] });
+    const supplierData = suppliers.map(({ supplierId, supplierName }) => ({
+      option: supplierId,
+      value: supplierName,
+    }));
+    return res.status(200).json({ status: 'success', count: supplierData.length, supplierData });
+  } catch (err) {
+    return res.status(500).json({ status: 'error', message: err.message });
+  }
+};

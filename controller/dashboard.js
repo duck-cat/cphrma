@@ -1,11 +1,20 @@
-const path = require('path');
-const ExcelHandler = require('../utils/excelHandeler');
+// Retired Excel storage setup.
+// const path = require('path');
+// const ExcelHandler = require('../utils/excelHandeler');
+//
+// const inventoryHandler = new ExcelHandler(path.join(__dirname, '../files/inventory.xlsx'), 'Inventory');
+// const supplierHandler = new ExcelHandler(path.join(__dirname, '../files/inventory.xlsx'), 'supplier');
+// const customerHandler = new ExcelHandler(path.join(__dirname, '../files/inventory.xlsx'), 'Customer');
+// const approvalsHandler = new ExcelHandler(path.join(__dirname, '../files/inventory.xlsx'), 'Approvals');
+// const billingHandler = new ExcelHandler(path.join(__dirname, '../files/inventory.xlsx'), 'Billing');
 
-const inventoryHandler = new ExcelHandler(path.join(__dirname, '../files/inventory.xlsx'), 'Inventory');
-const supplierHandler = new ExcelHandler(path.join(__dirname, '../files/inventory.xlsx'), 'supplier');
-const customerHandler = new ExcelHandler(path.join(__dirname, '../files/inventory.xlsx'), 'Customer');
-const approvalsHandler = new ExcelHandler(path.join(__dirname, '../files/inventory.xlsx'), 'Approvals');
-const billingHandler = new ExcelHandler(path.join(__dirname, '../files/inventory.xlsx'), 'Billing');
+// Use SQL Server repositories for these API routes.
+const SqlRepository = require("../db/repository");
+const inventoryHandler = new SqlRepository("Inventory");
+const supplierHandler = new SqlRepository("Suppliers");
+const customerHandler = new SqlRepository("Customers");
+const approvalsHandler = new SqlRepository("Approvals");
+const billingHandler = new SqlRepository("Billing");
 
 const EXPIRING_SOON_WINDOW_DAYS = 60;
 
@@ -24,9 +33,11 @@ function toNumber(value) {
 }
 
 // GET /api/v1/dashboard/inventory-expiry-summary
-exports.getInventoryExpirySummary = (req, res) => {
+// Await SQL Server operations before returning the HTTP response.
+exports.getInventoryExpirySummary = async (req, res) => {
   try {
-    const rows = inventoryHandler.read();
+    // Read or persist this record in SQL Server.
+    const rows = await inventoryHandler.read();
     const now = new Date();
 
     let expired = 0;
@@ -60,9 +71,13 @@ exports.getInventoryExpirySummary = (req, res) => {
 };
 
 // GET /api/v1/dashboard/supplier-sales-summary
-exports.getSupplierSalesSummary = (req, res) => {
+// Await SQL Server operations before returning the HTTP response.
+exports.getSupplierSalesSummary = async (req, res) => {
   try {
-    const rows = inventoryHandler.read();
+    // Read or persist this record in SQL Server.
+    const rows = await inventoryHandler.read();
+    // Count all suppliers, including those without inventory sales.
+    const totalSuppliers = await supplierHandler.count();
     const limit = parseInt(req.query.limit, 10) || 10;
 
     const totals = {};
@@ -83,7 +98,7 @@ exports.getSupplierSalesSummary = (req, res) => {
 
     return res.status(200).json({
       status: 'success',
-      data: { suppliers, totalSuppliers: supplierHandler.count() },
+      data: { suppliers, totalSuppliers },
     });
   } catch (err) {
     return res.status(500).json({ status: 'error', message: err.message });
@@ -91,9 +106,11 @@ exports.getSupplierSalesSummary = (req, res) => {
 };
 
 // GET /api/v1/dashboard/customer-summary
-exports.getCustomerSummary = (req, res) => {
+// Await SQL Server operations before returning the HTTP response.
+exports.getCustomerSummary = async (req, res) => {
   try {
-    const rows = customerHandler.read();
+    // Read or persist this record in SQL Server.
+    const rows = await customerHandler.read();
     return res.status(200).json({
       status: 'success',
       data: {
@@ -108,10 +125,13 @@ exports.getCustomerSummary = (req, res) => {
 };
 
 // GET /api/v1/dashboard/orders-billing-summary
-exports.getOrdersBillingSummary = (req, res) => {
+// Await SQL Server operations before returning the HTTP response.
+exports.getOrdersBillingSummary = async (req, res) => {
   try {
-    const orderRows = approvalsHandler.read();
-    const billingRows = billingHandler.read();
+    // Read or persist this record in SQL Server.
+    const orderRows = await approvalsHandler.read();
+    // Read or persist this record in SQL Server.
+    const billingRows = await billingHandler.read();
 
     let totalRevenue = 0;
     let outstandingAmount = 0;

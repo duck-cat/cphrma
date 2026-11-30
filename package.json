@@ -4,7 +4,10 @@
   "description": "",
   "main": "index.js",
   "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1"
+    "test": "echo \"Error: no test specified\" && exit 1",
+    "start": "node index.js",
+    "db:setup": "node db/migrate.js",
+    "db:import-excel": "node db/migrate.js --import-excel"
   },
   "author": "",
   "license": "ISC",
@@ -13,6 +16,8 @@
     "amqplib": "^2.4.2",
     "cors": "^2.8.6",
     "express": "^5.2.1",
+    "msnodesqlv8": "^4.5.0",
+    "mssql": "^11.0.1",
     "qrcode-terminal": "^0.12.0",
     "whatsapp-web.js": "^1.34.7",
     "xlsx": "^0.18.5"

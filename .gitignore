@@ -1,1 +1,4 @@
 /node_modules
+
+# Keep local SQL Server credentials out of Git.
+.env
